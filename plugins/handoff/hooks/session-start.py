@@ -20,9 +20,28 @@ def write_empty() -> None:
     print("{}")
 
 
-def write_context(text: str) -> None:
+def is_antigravity_payload(payload: object) -> bool:
+    return isinstance(payload, dict) and any(
+        key in payload for key in ("conversationId", "toolCall", "workspacePaths")
+    )
+
+
+def write_context(text: str, *, antigravity: bool = False) -> None:
     if not text.strip():
         write_empty()
+        return
+    if antigravity:
+        print(
+            json.dumps(
+                {
+                    "injectSteps": [
+                        {"systemMessage": {"systemMessage": text}},
+                    ]
+                },
+                ensure_ascii=False,
+                separators=(",", ":"),
+            )
+        )
         return
     print(
         json.dumps(
@@ -106,7 +125,12 @@ def main() -> None:
             payload = json.loads(sys.stdin.read(65536) or "{}")
         except (ValueError, OSError):
             pass
+    antigravity = is_antigravity_payload(payload)
     requested = payload.get("cwd") if isinstance(payload, dict) else None
+    if not (isinstance(requested, str) and requested) and isinstance(payload, dict):
+        workspaces = payload.get("workspacePaths")
+        if isinstance(workspaces, list) and workspaces and isinstance(workspaces[0], str):
+            requested = workspaces[0]
     project_dir = Path(requested).resolve() if isinstance(requested, str) and requested else Path.cwd().resolve()
     base = Path(os.environ.get("HANDOFF_DATA_DIR", str(Path.home() / ".claude/handoff"))).expanduser()
     legacy_source = str(project_dir)
@@ -169,7 +193,8 @@ def main() -> None:
             f"{content}\n"
             + ("[Preview truncated; read the handoff file for the rest.]\n" if clipped else "")
             +
-            "(Refresh it with /handoff:handoff; show it with /handoff:recall.)"
+            "(Refresh it with /handoff:handoff; show it with /handoff:recall.)",
+            antigravity=antigravity,
         )
         return
 

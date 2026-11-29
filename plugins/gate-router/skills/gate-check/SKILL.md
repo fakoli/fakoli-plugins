@@ -15,9 +15,13 @@ marketplace's plugin-settings pattern).
 ## Check the current diff
 
 ```bash
-bash "${PLUGIN_ROOT}/scripts/gate-router.sh" --list       # what's required
+bash "${PLUGIN_ROOT}/scripts/gate-router.sh" --list       # what's required (POSIX)
 bash "${PLUGIN_ROOT}/scripts/gate-router.sh" --run        # run them, stop on failure
 bash "${PLUGIN_ROOT}/scripts/gate-router.sh" --list --json
+
+# Cross-platform / Windows direct Python invocation:
+python "${PLUGIN_ROOT}/scripts/gate_router.py" --list
+python "${PLUGIN_ROOT}/scripts/gate_router.py" --run
 ```
 
 - Default diff base is `origin/main` (fall back `HEAD`); override with
