@@ -1,0 +1,16 @@
+{
+  "name": "gate-router",
+  "displayName": "Gate Router",
+  "version": "1.1.0",
+  "description": "Map changed Git files to local verification commands",
+  "author": {
+    "name": "Sekou Doumbouya",
+    "url": "https://github.com/fakoli"
+  },
+  "repository": "https://github.com/fakoli/fakoli-plugins",
+  "suggestedPrompts": [
+    "List the verification gates required for my current diff",
+    "Run all required pre-PR verification gates",
+    "Author a gate-router rules file for this repo"
+  ]
+}

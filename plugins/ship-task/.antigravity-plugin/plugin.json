@@ -1,0 +1,16 @@
+{
+  "name": "ship-task",
+  "displayName": "Ship Task",
+  "version": "1.2.0",
+  "description": "The mechanical tail of a one-PR-per-task loop, as a single command. After your review passes, ship pushes the current branch, opens a PR, waits for CI to reach a terminal state, squash-merges and deletes the branch, syncs the base, and optionally runs a post-merge command (e.g. `anvil apply`). Makes no review decisions and stops if CI fails \u2014 built to keep the repetitive git/gh/CI/merge dance out of an agent's context window.",
+  "author": {
+    "name": "Sekou Doumbouya",
+    "url": "https://github.com/fakoli"
+  },
+  "repository": "https://github.com/fakoli/fakoli-plugins",
+  "suggestedPrompts": [
+    "Push this branch, open a PR, and watch CI",
+    "Open a draft PR for the current branch",
+    "Ship and merge the verified task branch"
+  ]
+}

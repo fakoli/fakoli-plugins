@@ -1,0 +1,16 @@
+{
+  "name": "windows-cli-hygiene",
+  "displayName": "Windows CLI Hygiene",
+  "version": "1.1.0",
+  "description": "Scan CLI code for encoding and portability risks",
+  "author": {
+    "name": "Sekou Doumbouya",
+    "url": "https://github.com/fakoli"
+  },
+  "repository": "https://github.com/fakoli/fakoli-plugins",
+  "suggestedPrompts": [
+    "Scan this repo for Windows CLI portability hazards",
+    "Check scripts for encoding and python3 assumptions",
+    "Audit hooks for cross-platform safety"
+  ]
+}

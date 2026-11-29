@@ -1,0 +1,11 @@
+{
+  "handoff-session-start": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "uv run --no-project python ./hooks/session-start.py",
+        "timeout": 5
+      }
+    ]
+  }
+}

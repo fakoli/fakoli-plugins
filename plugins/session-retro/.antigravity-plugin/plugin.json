@@ -1,0 +1,16 @@
+{
+  "name": "session-retro",
+  "displayName": "Session Retro",
+  "version": "1.3.0",
+  "description": "Analyze local coding sessions with tables and HTML reports",
+  "author": {
+    "name": "Sekou Doumbouya",
+    "url": "https://github.com/fakoli"
+  },
+  "repository": "https://github.com/fakoli/fakoli-plugins",
+  "suggestedPrompts": [
+    "List my recent local coding sessions",
+    "Analyze token economy and tool usage for a session",
+    "Generate a session retro report"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "name": "handoff",
+  "displayName": "Handoff",
+  "version": "0.3.0",
+  "description": "Project handoff notes across sessions and checkouts",
+  "author": {
+    "name": "Sekou Doumbouya",
+    "url": "https://github.com/fakoli"
+  },
+  "repository": "https://github.com/fakoli/fakoli-plugins",
+  "suggestedPrompts": [
+    "Save a cross-session handoff note for this repository",
+    "Recall the latest handoff note and check freshness",
+    "Update the project handoff before switching hosts"
+  ]
+}

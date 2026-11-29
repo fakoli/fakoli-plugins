@@ -1,0 +1,16 @@
+{
+  "name": "skill-spec-lint",
+  "displayName": "Skill Spec Lint",
+  "version": "1.1.0",
+  "description": "Validate skill YAML, field types, names, and placement",
+  "author": {
+    "name": "Sekou Doumbouya",
+    "url": "https://github.com/fakoli"
+  },
+  "repository": "https://github.com/fakoli/fakoli-plugins",
+  "suggestedPrompts": [
+    "Lint all skills in this repository",
+    "Validate YAML frontmatter and placement of a skill",
+    "Check skill discoverability across harnesses"
+  ]
+}
