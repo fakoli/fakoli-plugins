@@ -19,11 +19,20 @@ def cmd_speak(args: argparse.Namespace) -> None:
     else:
         raise TTSError("No text provided. Pipe text in or pass as argument.")
 
-    result = tts.speak(text)
+    speak_kwargs: dict[str, str] = {}
+    voice = getattr(args, "voice", None)
+    if voice:
+        speak_kwargs["voice_id"] = voice
+    provider = getattr(args, "provider", None)
+    if provider:
+        speak_kwargs["provider_name"] = provider
+
+    result = tts.speak(text, **speak_kwargs)
     if result.get("truncated"):
         print(f"Truncated: spoke {result['characters']} of {result['requested_characters']} characters.", file=sys.stderr)
+    voice_label = f", voice={result['voice_id']}" if result.get("voice_id") else ""
     print(
-        f"Speaking ({result['characters']} chars, "
+        f"Speaking ({result['characters']} chars{voice_label}, "
         f"estimated ${result['cost_usd']:.4f})"
     )
 
@@ -33,8 +42,9 @@ def cmd_stop(_args: argparse.Namespace) -> None:
     print("TTS stopped.")
 
 
-def cmd_status(_args: argparse.Namespace) -> None:
-    s = tts.status()
+def cmd_status(args: argparse.Namespace) -> None:
+    provider_name = getattr(args, "provider", None)
+    s = tts.status(provider_name=provider_name) if provider_name else tts.status()
     state = f"Playing (PID: {s['pid']})" if s["playing"] else "Idle"
     print(f"Status:    {state}")
     print(f"Provider:  {s['provider_display']} ({s['provider']})")
@@ -42,9 +52,14 @@ def cmd_status(_args: argparse.Namespace) -> None:
     print(f"Model:     {s['model_id']}")
 
 
-def cmd_voices(_args: argparse.Namespace) -> None:
-    provider = registry.get_provider()
-    voices = tts.list_voices()
+def cmd_voices(args: argparse.Namespace) -> None:
+    provider_name = getattr(args, "provider", None)
+    as_json = bool(getattr(args, "json", False))
+    provider = registry.get_provider(provider_name)
+    voices = tts.list_voices(provider_name=provider_name) if provider_name else tts.list_voices()
+    if as_json:
+        print(json.dumps({"provider": provider.name, "voices": voices}, indent=2))
+        return
     fmt = "{:<25} {:<20} {:<12} {:<10}"
     print(f"Voices for {provider.display_name} ({provider.name}):")
     print(fmt.format("VOICE_ID", "NAME", "LANGUAGE", "GENDER"))
@@ -57,7 +72,9 @@ def cmd_voices(_args: argparse.Namespace) -> None:
             v["gender"][:9],
         ))
     print(f"\n{len(voices)} voices available.")
-    print(f"Set FAKOLI_SPEAK_PROVIDER or the provider-specific voice env var in ~/.env to switch.")
+    if provider.name == "anvil":
+        print("Per-call selection: fakoli-speak speak --voice <voice_id|cycle|random> ...")
+    print("Set FAKOLI_SPEAK_PROVIDER or the provider-specific voice env var in ~/.env to switch.")
 
 
 def cmd_cost(args: argparse.Namespace) -> None:
@@ -142,6 +159,16 @@ def main() -> None:
 
     # speak
     p_speak = sub.add_parser("speak", help="Convert text to speech")
+    p_speak.add_argument(
+        "-v",
+        "--voice",
+        help="Voice ID or selection mode for this call (e.g. voice_id, cycle, random)",
+    )
+    p_speak.add_argument(
+        "-p",
+        "--provider",
+        help="TTS provider override for this call",
+    )
     p_speak.add_argument("text", nargs="*", help="Text to speak (or pipe via stdin)")
     p_speak.set_defaults(func=cmd_speak)
 
@@ -151,10 +178,13 @@ def main() -> None:
 
     # status
     p_status = sub.add_parser("status", help="Show TTS status")
+    p_status.add_argument("-p", "--provider", help="Inspect a specific TTS provider")
     p_status.set_defaults(func=cmd_status)
 
     # voices
     p_voices = sub.add_parser("voices", help="List available voices")
+    p_voices.add_argument("-p", "--provider", help="List voices for a specific TTS provider")
+    p_voices.add_argument("--json", action="store_true", help="Output as JSON")
     p_voices.set_defaults(func=cmd_voices)
 
     # cost
