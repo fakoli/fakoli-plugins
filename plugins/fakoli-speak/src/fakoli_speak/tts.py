@@ -5,6 +5,8 @@ playback subsystem.  It re-exports the legacy exception and constant names
 so that callers that import them from here continue to work unchanged.
 """
 
+import inspect
+
 from . import cost, playback, registry
 
 # ---------------------------------------------------------------------------
@@ -28,10 +30,10 @@ def stop() -> None:
     playback.stop()
 
 
-def status() -> dict:
+def status(*, provider_name: str | None = None) -> dict:
     """Return current TTS status including active provider details."""
     playing, pid = playback.is_playing()
-    provider = registry.get_provider()
+    provider = registry.get_provider(provider_name)
     return {
         "playing": playing,
         "pid": pid,
@@ -42,9 +44,9 @@ def status() -> dict:
     }
 
 
-def list_voices() -> list[dict]:
-    """List available voices for the active provider."""
-    provider = registry.get_provider()
+def list_voices(*, provider_name: str | None = None) -> list[dict]:
+    """List available voices for the active (or specified) provider."""
+    provider = registry.get_provider(provider_name)
     voices = provider.list_voices()
     return [
         {
@@ -58,11 +60,34 @@ def list_voices() -> list[dict]:
     ]
 
 
-def speak(text: str) -> dict:
+def _synthesize_with_voice(provider, text: str, voice_id: str | None):
+    if voice_id is None:
+        return provider.synthesize(text)
+    sig = inspect.signature(provider.synthesize)
+    if "voice_id" in sig.parameters:
+        return provider.synthesize(text, voice_id=voice_id)
+    raise TTSError(
+        f"Provider {provider.name!r} does not support per-call --voice overrides; "
+        f"configure its voice environment variable instead."
+    )
+
+
+def speak(
+    text: str,
+    *,
+    voice_id: str | None = None,
+    provider_name: str | None = None,
+) -> dict:
     """Synthesize *text* and begin playback. Returns usage metadata.
 
+    Args:
+        text: Plain-text string to synthesize.
+        voice_id: Optional per-call voice ID or selection mode
+                  (e.g. ``"voice_a"``, ``"cycle"``, or ``"random"``).
+        provider_name: Optional provider override for this call.
+
     Raises:
-        TTSError: On empty text.
+        TTSError: On empty text or unsupported per-call voice override.
         NoPlayerFound: If no supported audio player is available.
         APIKeyMissing: If the active provider is not configured.
         APIError: If the upstream API returns an error.
@@ -72,14 +97,14 @@ def speak(text: str) -> dict:
 
     playback.find_player()  # pre-check before making the API call
 
-    provider = registry.get_provider()
+    provider = registry.get_provider(provider_name)
     requested_characters = len(text)
     limit = min(provider.max_chars, MAX_CHARS)
     text = text[:limit]
     provider.validate_config()
     playback.stop()
 
-    result = provider.synthesize(text)
+    result = _synthesize_with_voice(provider, text, voice_id)
     playback.play_audio(result.audio_data, result.audio_format)
 
     entry = cost.record_usage(

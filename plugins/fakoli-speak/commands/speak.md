@@ -18,7 +18,7 @@ Rewrite the extracted content as natural spoken English:
 - Section headers become topic transitions ("Regarding the macro dashboard...")
 - Skip anything that wouldn't make sense spoken aloud
 
-Then send the text to TTS using a heredoc (safe for quotes, dollars, backticks):
+Then send the text to TTS using a heredoc (safe for quotes, dollars, backticks). Pass `--voice <voice_id|cycle|random>` or `--provider <name>` if the user requested a specific voice, rotation mode, or provider for this call:
 
 ```bash
 uv run --frozen --directory "${CLAUDE_PLUGIN_ROOT}" fakoli-speak speak <<'SPEAK_EOF'

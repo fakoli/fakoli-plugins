@@ -1,6 +1,6 @@
 # fakoli-speak
 
-Text-to-speech for Codex and Claude Code using OpenAI, ElevenLabs, Deepgram, Google Gemini, or local macOS speech. Audio is synthesized before playback; streaming provider downloads are buffered by the facade.
+Text-to-speech for Codex and Claude Code using local Anvil Voice, OpenAI, ElevenLabs, Deepgram, Google Gemini, or local macOS speech. Audio is synthesized before playback; streaming provider downloads are buffered by the facade.
 
 ## Setup and usage
 
@@ -9,7 +9,8 @@ Install through this repository's marketplace. Requirements: Python 3.10+, `uv`,
 ```bash
 uv run --frozen --directory "/path/to/fakoli-speak" fakoli-speak status
 uv run --frozen --directory "/path/to/fakoli-speak" fakoli-speak provider
-uv run --frozen --directory "/path/to/fakoli-speak" fakoli-speak speak <<'SPEECH'
+uv run --frozen --directory "/path/to/fakoli-speak" fakoli-speak voices --provider anvil
+uv run --frozen --directory "/path/to/fakoli-speak" fakoli-speak speak --provider anvil --voice cycle <<'SPEECH'
 Read this requested text aloud.
 SPEECH
 uv run --frozen --directory "/path/to/fakoli-speak" fakoli-speak stop
@@ -28,8 +29,9 @@ These are package defaults, not a promise that every account supports every mode
 | `deepgram` | `DEEPGRAM_API_KEY` | `DEEPGRAM_VOICE=aura-asteria-en` |
 | `google` | `GEMINI_API_KEY` | `GEMINI_TTS_VOICE=Kore`, `GEMINI_TTS_MODEL=gemini-2.5-flash-preview-tts` |
 | `macos` | none | `MACOS_SAY_VOICE=Samantha` |
+| `anvil` | optional (`ANVIL_VOICE_API_KEY` or `ANVIL_ROUTER_TOKEN`) | `ANVIL_VOICE_TTS_URL=http://127.0.0.1:30111/v1`, `ANVIL_VOICE_TTS_VOICE=cycle` (`<voice_id> \| cycle \| random`), optional `ANVIL_VOICE_TTS_MODEL`, `ANVIL_VOICE_TTS_MODE=auto\|direct\|gateway`, `ANVIL_VOICE_TTS_ROUTE` |
 
-Use `voices` to inspect a provider's voice list. Google audio is decoded from PCM and wrapped in WAV according to the [speech-generation documentation](https://ai.google.dev/gemini-api/docs/speech-generation). Cloud synthesis sends the requested text to that provider.
+Use `voices` (or `voices --provider anvil --json`) to inspect a provider's voice list; for `anvil`, this queries `GET /v1/audio/voices` and supports per-call selection with `speak --voice <voice_id|cycle|random>`. Google audio is decoded from PCM and wrapped in WAV according to the [speech-generation documentation](https://ai.google.dev/gemini-api/docs/speech-generation). Cloud synthesis sends the requested text to that provider; `anvil` and `macos` stay local.
 
 ## Playback and autospeak
 
