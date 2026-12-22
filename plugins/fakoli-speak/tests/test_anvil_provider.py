@@ -52,6 +52,11 @@ class TestAnvilProviderRegistration:
         with pytest.raises(APIError, match="http:// or https://"):
             provider.validate_config()
 
+        for bad_url in ("http://127.0.0.1:badport/v1", "http://:30111/v1"):
+            monkeypatch.setenv("ANVIL_VOICE_TTS_URL", bad_url)
+            with pytest.raises(APIError):
+                provider.validate_config()
+
         monkeypatch.setenv("ANVIL_VOICE_TTS_URL", "http://127.0.0.1:30111/v1")
         monkeypatch.setenv("ANVIL_VOICE_TTS_MODE", "bogus")
         with pytest.raises(APIError, match="ANVIL_VOICE_TTS_MODE"):
@@ -123,6 +128,22 @@ class TestAnvilListVoices:
         assert args[0] == "http://127.0.0.1:30000/v1/audio/voices"
         assert kwargs["params"] == {"route": "tts.local"}
         assert kwargs["headers"]["Authorization"] == "Bearer test-token"
+
+    @patch("fakoli_speak.providers.anvil.httpx.get")
+    def test_direct_mode_omits_route_query_param_even_when_env_set(
+        self, mock_get, monkeypatch
+    ):
+        monkeypatch.setenv("ANVIL_VOICE_TTS_URL", "http://127.0.0.1:30111/v1")
+        monkeypatch.setenv("ANVIL_VOICE_TTS_MODE", "direct")
+        monkeypatch.setenv("ANVIL_VOICE_TTS_ROUTE", "tts.local")
+        mock_get.return_value = _mock_response(
+            json_body={"voices": ["af_heart"]},
+            headers={"content-type": "application/json"},
+        )
+
+        tts.list_voices(provider_name="anvil")
+        _, kwargs = mock_get.call_args
+        assert kwargs["params"] is None
 
 
 class TestAnvilSynthesize:
@@ -219,6 +240,26 @@ class TestAnvilSynthesize:
         provider = AnvilVoiceProvider()
         with pytest.raises(APIError, match="available: voice_a, voice_b"):
             provider.synthesize("Hello", voice_id="nope")
+
+    @pytest.mark.parametrize("bad_sr", ["not-an-int", {"bad": 1}, True, -1, 0, 2**32])
+    @patch("fakoli_speak.providers.anvil.httpx.post")
+    def test_gateway_mode_rejects_malformed_sample_rate_as_api_error(
+        self, mock_post, monkeypatch, bad_sr
+    ):
+        monkeypatch.setenv("ANVIL_VOICE_TTS_URL", "http://127.0.0.1:30000/v1")
+        monkeypatch.setenv("ANVIL_VOICE_TTS_ROUTE", "tts.local")
+        pcm = b"\x00\x01" * 4
+        mock_post.return_value = _mock_response(
+            json_body={
+                "audio_b64": base64.b64encode(pcm).decode("ascii"),
+                "sample_rate": bad_sr,
+                "voice": "voice_a",
+            },
+            headers={"content-type": "application/json"},
+        )
+        provider = AnvilVoiceProvider()
+        with pytest.raises(APIError, match="sample_rate"):
+            provider.synthesize("Hello")
 
 
 class TestCliAndFacadeVoiceOverrides:

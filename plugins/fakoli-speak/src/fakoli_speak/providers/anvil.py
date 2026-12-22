@@ -141,9 +141,15 @@ class AnvilVoiceProvider:
 
     def validate_config(self) -> None:
         base_url = self._base_url()
-        if not (base_url.startswith("http://") or base_url.startswith("https://")):
+        try:
+            parsed = httpx.URL(base_url)
+        except httpx.InvalidURL as exc:
             raise APIError(
-                f"ANVIL_VOICE_TTS_URL must start with http:// or https:// (got {base_url!r})"
+                f"ANVIL_VOICE_TTS_URL is not a valid URL ({base_url!r}): {exc}"
+            ) from exc
+        if parsed.scheme not in ("http", "https") or not parsed.host:
+            raise APIError(
+                f"ANVIL_VOICE_TTS_URL must be an http:// or https:// URL with a host (got {base_url!r})"
             )
         mode = self._mode()
         if mode not in _VALID_MODES:
@@ -177,7 +183,7 @@ class AnvilVoiceProvider:
         url = f"{self._base_url()}/audio/voices"
         params: dict[str, str] = {}
         route = self._route()
-        if route:
+        if self._use_gateway_mode() and route:
             params["route"] = route
 
         try:
@@ -187,7 +193,7 @@ class AnvilVoiceProvider:
                 params=params or None,
                 timeout=15,
             )
-        except httpx.HTTPError as exc:
+        except (httpx.HTTPError, httpx.InvalidURL) as exc:
             raise APIError(f"Anvil Voice /audio/voices request failed: {exc}") from exc
 
         if resp.status_code != 200:
@@ -327,7 +333,7 @@ class AnvilVoiceProvider:
                 json=payload,
                 timeout=120,
             )
-        except httpx.HTTPError as exc:
+        except (httpx.HTTPError, httpx.InvalidURL) as exc:
             raise APIError(f"Anvil Voice TTS request failed: {exc}") from exc
 
         if resp.status_code != 200:
@@ -348,8 +354,30 @@ class AnvilVoiceProvider:
                 raise APIError(
                     f"Failed to decode audio_b64 from Anvil Voice response: {exc}"
                 ) from exc
-            sample_rate = int(body.get("sample_rate") or _DEFAULT_SAMPLE_RATE)
-            audio_data = _wrap_pcm16_wav(pcm_data, sample_rate=sample_rate)
+            raw_sr = body.get("sample_rate")
+            if raw_sr is None:
+                sample_rate = _DEFAULT_SAMPLE_RATE
+            elif isinstance(raw_sr, bool):
+                raise APIError(
+                    f"Invalid sample_rate in Anvil Voice response: {raw_sr!r}"
+                )
+            else:
+                try:
+                    sample_rate = int(raw_sr)
+                except (ValueError, TypeError) as exc:
+                    raise APIError(
+                        f"Invalid sample_rate in Anvil Voice response: {raw_sr!r}"
+                    ) from exc
+            if sample_rate <= 0 or sample_rate > 0x7FFFFFFF:
+                raise APIError(
+                    f"Out-of-range sample_rate in Anvil Voice response: {sample_rate}"
+                )
+            try:
+                audio_data = _wrap_pcm16_wav(pcm_data, sample_rate=sample_rate)
+            except struct.error as exc:
+                raise APIError(
+                    f"Failed to encode WAV header for Anvil Voice response: {exc}"
+                ) from exc
             resolved_voice = str(body.get("voice") or requested_voice)
             resolved_model = str(body.get("model") or model_id)
             return SpeakResult(
